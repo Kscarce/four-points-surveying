@@ -73,7 +73,7 @@ export const services = [
   {
     id: "stakeout",
     name: "House stakeout package",
-    startingPrice: 1250,
+    startingPrice: 1500,
     description:
       "Includes a plot plan for building permits, house stakeout for footings, a lot survey at the time of stakeout, brick point for masons, and a foundation survey for banks. Additional trips for rough stakeout, basement stakeout, or marking property lines are billed separately. Foundation surveys do not include photos and are mailed after full payment is received.",
     highlights: [
