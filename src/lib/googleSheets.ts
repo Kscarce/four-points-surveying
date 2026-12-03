@@ -255,3 +255,46 @@ export async function markQuoteCompleted(quoteId: string): Promise<void> {
     Status: "Completed",
   });
 }
+
+// Lets Matt clear an old/unwanted quote straight from the admin page's
+// "X" button instead of having to open the Sheet and delete the row
+// himself. Removes the row entirely (same deleteDimension approach as
+// deleteScheduleEntry in scheduleSheets.ts).
+export async function deleteQuoteRequest(quoteId: string): Promise<void> {
+  const rows = await getAllRows();
+  const match = rows.find(({ row }) => row[COLUMNS.indexOf("Quote ID")] === quoteId);
+  if (!match) throw new Error(`No quote request found with id ${quoteId}`);
+
+  const sheets = google.sheets({ version: "v4", auth: getAuth() });
+
+  // Need the actual sheetId (not spreadsheetId) for a deleteDimension
+  // request, since that's a grid operation scoped to one tab.
+  const { data: spreadsheet } = await sheets.spreadsheets.get({
+    spreadsheetId: getSheetId(),
+    fields: "sheets.properties",
+  });
+  const quotesSheet = spreadsheet.sheets?.find(
+    (s) => s.properties?.title === "Sheet1",
+  );
+  const sheetId = quotesSheet?.properties?.sheetId;
+  if (sheetId === undefined) throw new Error("Sheet1 tab not found.");
+
+  const sheetRowNumber = match.rowIndex + 2; // +1 for header, +1 for 1-indexing
+  await sheets.spreadsheets.batchUpdate({
+    spreadsheetId: getSheetId(),
+    requestBody: {
+      requests: [
+        {
+          deleteDimension: {
+            range: {
+              sheetId,
+              dimension: "ROWS",
+              startIndex: sheetRowNumber - 1,
+              endIndex: sheetRowNumber,
+            },
+          },
+        },
+      ],
+    },
+  });
+}

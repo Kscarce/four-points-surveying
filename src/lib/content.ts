@@ -60,7 +60,7 @@ export const services = [
   {
     id: "lot-loan",
     name: "Residential lot / loan survey",
-    startingPrice: 500,
+    startingPrice: 550,
     description:
       "Our lot-loan surveys include six full-color photos with point-of-view references to help you locate your property corners, plus a digital map that's easy to read and understand. We offer fast turnaround for loan closings and can work with your closing attorney or real estate agent. Digital copies of the map and the report will be provided.",
     highlights: [
@@ -73,7 +73,7 @@ export const services = [
   {
     id: "stakeout",
     name: "House stakeout package",
-    startingPrice: 1200,
+    startingPrice: 1250,
     description:
       "Includes a plot plan for building permits, house stakeout for footings, a lot survey at the time of stakeout, brick point for masons, and a foundation survey for banks. Additional trips for rough stakeout, basement stakeout, or marking property lines are billed separately. Foundation surveys do not include photos and are mailed after full payment is received.",
     highlights: [

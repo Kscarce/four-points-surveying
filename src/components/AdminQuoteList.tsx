@@ -16,6 +16,30 @@ export default function AdminQuoteList({
   );
   const [rowStatus, setRowStatus] = useState<Record<string, RowStatus>>({});
   const [rowError, setRowError] = useState<Record<string, string>>({});
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<Record<string, string>>({});
+
+  async function handleDelete(quoteId: string) {
+    setDeletingId(quoteId);
+    setDeleteError((prev) => ({ ...prev, [quoteId]: "" }));
+    try {
+      const res = await fetch(`/api/admin/quotes/${quoteId}`, { method: "DELETE" });
+      if (!res.ok) {
+        const result = await res.json().catch(() => null);
+        throw new Error(result?.error ?? "Couldn't delete that quote.");
+      }
+      setQuotes((prev) => prev.filter((q) => q.quoteId !== quoteId));
+      setConfirmingDeleteId(null);
+    } catch (err) {
+      setDeleteError((prev) => ({
+        ...prev,
+        [quoteId]: err instanceof Error && err.message ? err.message : "Couldn't delete that quote.",
+      }));
+    } finally {
+      setDeletingId(null);
+    }
+  }
 
   async function handleSend(quoteId: string) {
     const price = (prices[quoteId] || "").trim();
@@ -63,8 +87,19 @@ export default function AdminQuoteList({
       {quotes.map((quote) => {
         const status = rowStatus[quote.quoteId] ?? "idle";
         const alreadySent = quote.status === "Quoted" || status === "sent";
+        const isConfirmingDelete = confirmingDeleteId === quote.quoteId;
+        const isDeleting = deletingId === quote.quoteId;
         return (
-          <li key={quote.quoteId} className="border border-border p-5">
+          <li key={quote.quoteId} className="relative border border-border p-5">
+            <button
+              type="button"
+              onClick={() => setConfirmingDeleteId(quote.quoteId)}
+              aria-label="Delete this quote request"
+              title="Delete this quote request"
+              className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-red-50 hover:text-red-600"
+            >
+              &times;
+            </button>
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="font-medium text-foreground">{quote.name}</p>
@@ -117,6 +152,32 @@ export default function AdminQuoteList({
             )}
             {status === "sent" && !rowError[quote.quoteId] && (
               <p className="mt-2 text-sm text-brand">Sent to {quote.email}.</p>
+            )}
+            {isConfirmingDelete && (
+              <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-border pt-3">
+                <p className="text-sm text-foreground">Delete this quote request? This can&apos;t be undone.</p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(quote.quoteId)}
+                    disabled={isDeleting}
+                    className="rounded-sm bg-red-600 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-red-700 disabled:opacity-60"
+                  >
+                    {isDeleting ? "Deleting..." : "Yes, delete"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmingDeleteId(null)}
+                    disabled={isDeleting}
+                    className="rounded-sm border border-border px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-brand-tint disabled:opacity-60"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+            {deleteError[quote.quoteId] && (
+              <p className="mt-2 text-sm text-red-600">{deleteError[quote.quoteId]}</p>
             )}
           </li>
         );
