@@ -2,7 +2,11 @@ import Link from "next/link";
 import Section from "@/components/Section";
 import AdminQuoteList from "@/components/AdminQuoteList";
 import AdminSignOutButton from "@/components/AdminSignOutButton";
-import { isSheetsConfigured, getOpenQuoteRequests } from "@/lib/googleSheets";
+import {
+  isSheetsConfigured,
+  getOpenQuoteRequests,
+  getSpamQuoteRequests,
+} from "@/lib/googleSheets";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +17,12 @@ export default async function AdminPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="font-display text-2xl font-semibold text-foreground">Open quote requests</h1>
           <div className="flex items-center gap-4">
+            <Link
+              href="/admin/spam"
+              className="text-sm text-brand underline underline-offset-2 hover:text-brand-dark"
+            >
+              Spam
+            </Link>
             <Link
               href="/admin/schedule"
               className="text-sm text-brand underline underline-offset-2 hover:text-brand-dark"
@@ -42,11 +52,26 @@ export default async function AdminPage() {
     loadError = "Couldn't load quote requests from the Sheet right now. Try refreshing in a moment.";
   }
 
+  // Best-effort - a hiccup fetching the spam count shouldn't take down
+  // the main quote list, it just means the badge doesn't show.
+  let spamCount = 0;
+  try {
+    spamCount = (await getSpamQuoteRequests()).length;
+  } catch (err) {
+    console.error("Failed to load spam count from Google Sheets:", err);
+  }
+
   return (
     <Section>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-2xl font-semibold text-foreground">Open quote requests</h1>
         <div className="flex items-center gap-4">
+          <Link
+            href="/admin/spam"
+            className="text-sm text-brand underline underline-offset-2 hover:text-brand-dark"
+          >
+            Spam{spamCount > 0 ? ` (${spamCount})` : ""}
+          </Link>
           <Link
             href="/admin/schedule"
             className="text-sm text-brand underline underline-offset-2 hover:text-brand-dark"

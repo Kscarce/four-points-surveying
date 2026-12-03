@@ -4,6 +4,7 @@ import { quoteRequestSchema } from "@/lib/quoteSchema";
 import { business } from "@/lib/content";
 import { generateQuotePdf } from "@/lib/generateQuotePdf";
 import { appendQuoteRequestRow, isSheetsConfigured } from "@/lib/googleSheets";
+import { detectSpam } from "@/lib/spamFilter";
 
 // Basic in-memory rate limiting per server instance. Not a substitute
 // for a real rate limiter behind a CDN, but enough to stop naive form
@@ -59,6 +60,28 @@ export async function POST(request: NextRequest) {
   // stable id to look the row up by that never changes even if rows
   // get reordered or re-sorted in the Sheet later.
   const quoteId = crypto.randomUUID();
+
+  // Catches cold-outreach spam that fills out the form properly enough
+  // to clear the honeypot above (see lib/spamFilter.ts). Flagged
+  // submissions are still logged - just quarantined with a "Spam"
+  // status instead of hitting Matt's inbox - rather than silently
+  // dropped, so a false positive isn't lost, only held for the admin
+  // Spam page to review.
+  const { isSpam, reason } = detectSpam(data);
+
+  if (isSpam) {
+    if (isSheetsConfigured()) {
+      try {
+        await appendQuoteRequestRow(data, quoteId, "Spam");
+      } catch (err) {
+        console.error("Failed to log flagged (spam) quote request to Google Sheets:", err);
+      }
+    }
+    console.log(`Quote request flagged as spam (${reason}), notification email skipped.`);
+    // Pretend success so whatever filled out the form doesn't learn it
+    // was caught - same approach as the honeypot above.
+    return NextResponse.json({ ok: true });
+  }
 
   // Log to the Google Sheet independent of whether email is configured
   // below, that way requests still get recorded even before Resend is

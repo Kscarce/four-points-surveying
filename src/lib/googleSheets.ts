@@ -81,12 +81,13 @@ function getSheetId(): string {
 export async function appendQuoteRequestRow(
   data: QuoteRequest,
   quoteId: string,
+  status: "New" | "Spam" = "New",
 ): Promise<void> {
   const sheets = google.sheets({ version: "v4", auth: getAuth() });
 
   const row = [
     new Date().toLocaleString("en-US", { timeZone: "America/New_York" }), // Timestamp
-    "New", // Status
+    status, // Status
     data.name,
     data.phone,
     data.email,
@@ -170,6 +171,16 @@ export async function getOpenQuoteRequests(): Promise<StoredQuoteRequest[]> {
   return rows
     .map(({ row }) => rowToStoredQuoteRequest(row))
     .filter((q) => q.quoteId && (q.status === "New" || q.status === "Quoted"));
+}
+
+// Submissions the spam filter flagged (see lib/spamFilter.ts) - held
+// here instead of hitting Matt's inbox, for the admin Spam page to
+// review and clear out.
+export async function getSpamQuoteRequests(): Promise<StoredQuoteRequest[]> {
+  const rows = await getAllRows();
+  return rows
+    .map(({ row }) => rowToStoredQuoteRequest(row))
+    .filter((q) => q.quoteId && q.status === "Spam");
 }
 
 // Accepted (signed) quote requests — these are real, paid-up jobs, so
